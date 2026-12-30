@@ -13,6 +13,7 @@ section{background:#fff;border:1px solid var(--line);border-radius:8px;padding:1
 label.f{display:block;margin-bottom:12px;font-weight:600;font-size:13px}input.i,textarea,select{width:100%;margin-top:4px;padding:8px 10px;border:1px solid #aebbb2;border-radius:5px;font:15px/1.4 inherit;font-family:inherit;color:inherit;background:#fff}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 button{width:100%;padding:12px;border:0;border-radius:6px;background:var(--g);color:#fff;font:600 16px inherit;font-family:inherit;cursor:pointer}button:hover{background:#0f5029}
+.phu{margin-top:10px;background:#fff;color:var(--g);border:1px solid var(--g)}.phu:hover{background:#edf5ef}
 :focus-visible{outline:3px solid #7cb893;outline-offset:1px}
 ul{margin:0;padding:0;list-style:none}li{padding:9px 0;border-top:1px solid var(--line)}li:first-child{border:0;padding-top:0}
 li b{display:block}.loi b{color:var(--red)}.xem b{color:var(--amb)}.ok{color:var(--g);font-weight:600}
@@ -23,7 +24,7 @@ li b{display:block}.loi b{color:var(--red)}.xem b{color:var(--amb)}.ok{color:var
 <p class="mut">File được xử lý ngay trong trình duyệt, không tải lên máy chủ nào.</p>
 <section id="setup" hidden><h2>Cài đặt lần đầu</h2><p>Chọn file cấu hình được cấp nội bộ (<b>cau-hinh-cong-van.json</b>). Chỉ cần làm một lần trên mỗi máy.</p>
 <label class="f">File cấu hình<input class="i" type="file" id="cfg" accept=".json"></label><p id="cfgErr" class="e" role="alert"></p></section>
-<label id="drop"><input type="file" id="file" accept=".xlsx"><b>Kéo file Excel CTKM vào đây, hoặc bấm để chọn</b><br><span class="mut" id="fn">File .xlsx có sheet KA</span></label>
+<label id="drop"><input type="file" id="file" accept=".xlsx"><b>Kéo file Excel CTKM vào đây, hoặc bấm để chọn</b><br><span class="mut" id="fn">File .xlsx theo mẫu CTKM gửi IT</span></label>
 <p id="err" role="alert"></p>
 <div class="grid" id="ui" hidden><div>
 <section><h2>Cần kiểm tra trước khi trình ký</h2><ul id="warn" aria-live="polite"></ul></section>
@@ -35,7 +36,7 @@ li b{display:block}.loi b{color:var(--red)}.xem b{color:var(--amb)}.ok{color:var
 <label class="f">Thuế GTGT (%)<input class="i" id="VAT" type="number" min="0" max="20" step="0.5"></label>
 <label class="f">Khách hàng<input class="i" id="KH"></label>
 <label class="f">Địa bàn<textarea id="DIABAN" rows="4"></textarea></label>
-<button id="dl">Tải công văn Word</button></section></div>
+<button id="dl">Tải công văn Word</button><button id="all" class="phu" hidden></button></section></div>
 <section><h2>Xem trước nội dung</h2><p class="mut">Phần tô xanh được lấy từ Excel hoặc từ ô bên trái.</p><div id="pv"></div></section></div>
 <p class="mut" id="foot" hidden><span id="cfgInfo"></span> <a href="#" id="reset">Đổi file cấu hình</a></p></main>
 <script>/*!
@@ -58,41 +59,57 @@ const col=s=>[...s].reduce((a,c)=>a*26+c.charCodeAt(0)-64,0);
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 let S=null,R=null;
 async function readXlsx(buf){
-  const z=await JSZip.loadAsync(buf);if(!z.file("xl/workbook.xml"))throw Error("Đây không phải file Excel .xlsx. Hãy chọn file CTKM có sheet KA.");const xml=async p=>new DOMParser().parseFromString(await z.file(p).async("string"),"application/xml");
+  const z=await JSZip.loadAsync(buf);if(!z.file("xl/workbook.xml"))throw Error("Đây không phải file Excel .xlsx. Hãy chọn đúng file CTKM gửi IT.");const xml=async p=>new DOMParser().parseFromString(await z.file(p).async("string"),"application/xml");
   const T=(e,t)=>[...e.getElementsByTagNameNS("*",t)];
   const ss=z.file("xl/sharedStrings.xml")?T(await xml("xl/sharedStrings.xml"),"si").map(si=>T(si,"t").filter(t=>t.parentNode.localName!="rPh").map(t=>t.textContent).join("")):[];
   const rel={};T(await xml("xl/_rels/workbook.xml.rels"),"Relationship").forEach(r=>rel[r.getAttribute("Id")]=r.getAttribute("Target"));
   const out={};
-  for(const s of T(await xml("xl/workbook.xml"),"sheet")){
-    const n=s.getAttribute("name").trim();if(n!="KA"&&n!="MAT GROUP")continue;
+  const uu=n=>n=="KA"?0:n=="MAT GROUP"?1:n=="SAP"?2:3;
+  for(const s of T(await xml("xl/workbook.xml"),"sheet").sort((a,b)=>uu(a.getAttribute("name").trim())-uu(b.getAttribute("name").trim()))){
+    if(out.main&&uu(s.getAttribute("name").trim())>1)break;
+    const n=s.getAttribute("name").trim();
     const t=rel[s.getAttributeNS("http://schemas.openxmlformats.org/officeDocument/2006/relationships","id")];
     const g={};
     for(const c of T(await xml(t[0]=="/"?t.slice(1):"xl/"+t),"c")){
       const f=T(c,"f").length>0,v=T(c,"v")[0],ty=c.getAttribute("t");let x=v?v.textContent:null;
       if(ty=="s")x=ss[+x];else if(ty=="inlineStr")x=T(c,"t").map(t=>t.textContent).join("");else if(ty=="e")x=null;else if(x!=null&&ty!="str")x=+x;
       if(x!=null&&x!=="")g[c.getAttribute("r")]={v:x,f};else if(f)g[c.getAttribute("r")]={v:null,f};
-    }out[n]=g}
+    }if(n=="MAT GROUP")out[n]=g;else if(!out.main&&timCot(g)){out.main=g;out.ten=n}}
   return out}
+const chuan=v=>String(v??"").toLowerCase().normalize("NFC").replace(/\s+/g," ").trim();
+const tenCot=n=>{let s="";while(n>0){s=String.fromCharCode(65+(n-1)%26)+s;n=Math.floor((n-1)/26)}return s};
+/* Dò cột theo tiêu đề ở 3 dòng đầu, nên mẫu Bắc (sheet KA) và Nam (sheet SAP) đều đọc được */
+const COT={ma:[/^mã số sap/,"Mã Số SAP"],bd:[/^thời gian từ clv/,"Thời Gian Từ CLV Đến NPP"],mua:[/^số lượng bán/,"Số Lượng Bán"],ban:[/^sản phẩm bán/,"Sản Phẩm Bán"],
+ tang:[/^(sl km|số lượng km)/,"Số Lượng KM"],km:[/^(sp km|sản phẩm khuyến mãi)/,"Sản Phẩm Khuyến Mãi"],sl:[/^(ut$|ước tính khuyến mãi)/,"Ước tính khuyến mãi (UT)"],gb:[/^giá sp bán/,"Giá SP bán"],gk:[/^giá sp km/,"Giá SP KM"],
+ ctx:[/^tình hình chung/,""],cach:[/^cách thức thực hiện/,""],ss:[/^song song/,""]};
+function timCot(g){
+  const h=Object.keys(g).filter(a=>/^[A-Z]+[123]$/.test(a)&&typeof g[a].v=="string"),C={};
+  for(const k in COT){const a=h.filter(a=>COT[k][0].test(chuan(g[a].v))).sort((x,y)=>col(x.slice(0,-1))-col(y.slice(0,-1)))[0];if(a)C[k]=a.slice(0,-1)}
+  if(!C.ma||!C.ban)return null;
+  const thieu=Object.keys(COT).filter(k=>COT[k][1]&&!C[k]).map(k=>COT[k][1]);
+  if(thieu.length)throw Error("File thiếu cột: "+thieu.join(", ")+". Chưa tạo công văn để tránh lấy sai số liệu.");
+  C.kt=tenCot(col(C.bd)+1);return C}
 const dstr=v=>{if(typeof v=="number"){const d=new Date(Date.UTC(1899,11,30)+v*864e5);return pad(d.getUTCDate())+"/"+pad(d.getUTCMonth()+1)+"/"+d.getUTCFullYear()}
   const m=/(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{4})/.exec(v||"");return m?pad(m[1])+"/"+pad(m[2])+"/"+m[3]:""};
 const dval=s=>{const m=/^(\d\d)\/(\d\d)\/(\d{4})$/.exec(s);if(!m)return null;const d=new Date(+m[3],m[2]-1,+m[1]);return d.getMonth()==m[2]-1&&d.getDate()==+m[1]?d:null};
 function parse(wb){
-  const k=wb["KA"],mg=wb["MAT GROUP"];if(!k)throw Error("File này không có sheet KA nên chưa đọc được. Hãy dùng đúng mẫu Excel CTKM gửi IT.");
-  if(!mg)throw Error("File này thiếu sheet MAT GROUP (tên và giá sản phẩm).");
+  const k=wb.main,mg=wb["MAT GROUP"]||{};if(!k)throw Error("Không tìm thấy sheet có cột Mã Số SAP và Sản Phẩm Bán, nên chưa đọc được. Hãy dùng đúng mẫu Excel CTKM gửi IT.");
+  const C=timCot(k),SP=CFG.tenSP||{};
   const g=(c,r)=>k[c+r]?.v??null,M={};
   Object.keys(mg).forEach(a=>{const m=/^B(\d+)$/.exec(a);if(m){const n=String(mg[a].v).trim();if(!(n in M)||!M[n].ten)M[n]={ten:mg["E"+m[1]]?.v,gia:mg["D"+m[1]]?.v}}});
   // cột điểm giao: dòng 3 là mã SAP 10 số
   const st=Object.keys(k).filter(a=>/^[A-Z]+3$/.test(a)&&/^\d{10}$/.test(String(k[a].v))).map(a=>a.slice(0,-1)).sort((a,b)=>col(a)-col(b));
-  const progs=[];let p=null,last=null;const max=Math.max(...Object.keys(k).map(a=>+a.replace(/\D/g,"")));
+  const progs=[];let p=null;const max=Math.max(...Object.keys(k).map(a=>+a.replace(/\D/g,"")));
   for(let r=4;r<=max;r++){
     if(g("A",r)=="STT")break;
-    if(g("F",r)&&g("B",r)){p={ma:String(g("F",r)).trim(),tu:dstr(g("B",r)),den:dstr(g("C",r)),ctx:String(g("I",r)||""),cach:String(g("K",r)||""),ss:String(g("M",r)||"").trim(),rows:[]};progs.push(p);last=null}
-    const mua=g("S",r);if(!p||!(mua>0))continue;
-    const ban=String(g("T",r)||"").trim(),km=String(g("CZ",r)||"").trim(),stores={};
+    if(g(C.ma,r)&&g(C.bd,r)){p={ma:String(g(C.ma,r)).trim(),tu:dstr(g(C.bd,r)),den:dstr(g(C.kt,r)),ctx:String(C.ctx&&g(C.ctx,r)||""),cach:String(C.cach&&g(C.cach,r)||""),ss:String(C.ss&&g(C.ss,r)||"").trim(),rows:[]};progs.push(p)}
+    const mua=g(C.mua,r);if(!p||!(mua>0))continue;
+    const ban=String(g(C.ban,r)||"").trim(),km=String(g(C.km,r)||"").trim(),stores={};
+    const ten=c=>M[c]?.ten||SP[c]||(ban==km&&/^\s*-?\s*(\S.*?)\s*:\s*mua\s/i.exec(p.cach)?.[1]);
     st.forEach(c=>{const x=k[c+r];if(x&&!x.f&&x.v>0)stores[k[c+"3"].v]={ten:g(c,2),sl:x.v}});
-    p.rows.push({r,mua,tang:g("CY",r),ban,km,sl:g("DA",r),gb:g("DC",r),gk:g("DD",r),tb:M[ban]?.ten,tk:M[km]?.ten,mgb:M[ban]?.gia,mgk:M[km]?.gia,stores});
+    p.rows.push({r,mua,tang:g(C.tang,r),ban,km,sl:Math.floor((+g(C.sl,r)||0)+1e-6),gb:g(C.gb,r),gk:g(C.gk,r),tb:ten(ban),tk:ten(km),mgb:M[ban]?.gia,mgk:M[km]?.gia,stores});
   }
-  if(!progs.length)throw Error("Không tìm thấy chương trình nào trong sheet KA (cần có mã ở cột F và ngày ở cột B).");
+  if(!progs.length)throw Error("Không tìm thấy chương trình nào (cần có Mã Số SAP và ngày bắt đầu).");
   progs.forEach(p=>{
     const by=new Map();p.warn=[];const W=(t,b,c="loi")=>p.warn.push({t,b,c});
     p.rows.forEach(x=>{
@@ -109,19 +126,21 @@ function parse(wb){
       const S={};i.rows.forEach(x=>Object.assign(S,x.stores));Object.assign(all,S);
       const t=Object.values(S).reduce((a,x)=>a+x.sl,0);
       if(t){const exp=i.rows.map(x=>Math.floor(t*x.tang/x.mua+1e-9)),got=i.rows.map(x=>x.sl);
-        if(exp.some((e,n)=>Math.abs(e-got[n])>1))W(`${i.tb}: số lượng KM không khớp số lượng bán`,`Tổng bán các điểm là ${fmt(t)} thùng, theo cơ cấu phải tặng ${exp.map(fmt).join(" + ")}, nhưng cột DA ghi ${got.map(fmt).join(" + ")}. Công văn đang dùng số ở cột DA.`)}
+        if(exp.some((e,n)=>Math.abs(e-got[n])>1))W(`${i.tb}: số lượng KM không khớp số lượng bán`,`Tổng bán các điểm là ${fmt(t)} thùng, theo cơ cấu phải tặng ${exp.map(fmt).join(" + ")}, nhưng cột ${C.sl} ghi ${got.map(fmt).join(" + ")}. Công văn đang dùng số ở cột ${C.sl}.`)}
       const line=p.cach.split(/\r?\n/).find(l=>l.toLowerCase().includes(i.tb.toLowerCase()));
       if(line){const a=[...line.matchAll(/mua\s+(\d+)\s*thùng\s*tặng\s+(\d+)/gi)].map(m=>(+m[1])+"+"+(+m[2])).join(", "),b=i.rows.map(x=>x.mua+"+"+x.tang).join(", ");
-        if(a&&a!=b)W(`${i.tb}: cơ cấu không khớp`,`Cột K mô tả ${a}, cột S và CY ghi ${b}. Công văn đang dùng ${b}.`)}
+        if(a&&a!=b)W(`${i.tb}: cơ cấu không khớp`,`Cột ${C.cach} mô tả ${a}, cột ${C.mua} và ${C.tang} ghi ${b}. Công văn đang dùng ${b}.`)}
     });
     const m=/tháng\s*([\d&,\s-]+)\/\s*(\d{4})/i.exec(p.ctx),d=dval(p.tu),e=dval(p.den);
     if(m&&d&&(+m[2]!=d.getFullYear()||!m[1].match(/\d+/g).map(Number).includes(d.getMonth()+1)))W("Cột “Tình hình chung” còn nội dung cũ",`Đang ghi “tháng ${m[1].trim()}/${m[2]}” trong khi chương trình chạy từ ${p.tu}. Không ảnh hưởng công văn, nhưng nên sửa trong Excel.`,"xem");
     if(!d||!e)W("Ngày chương trình chưa đọc được","Hãy nhập tay theo dạng ngày/tháng/năm.");else if(e<d)W("Ngày kết thúc sớm hơn ngày bắt đầu",p.tu+" đến "+p.den);
-    if(p.ss&&!/^không/i.test(p.ss))W("Chương trình cho phép chạy song song",`Cột M ghi “${p.ss}”, nên câu “không được áp dụng song song” đã được bỏ khỏi công văn.`,"xem");
-    const codes=Object.keys(all),kh=CFG.khach.find(h=>codes.some(c=>h.tinh[c]));p.kh=kh?kh.ten:"";
+    if(p.ss&&!/^không/i.test(p.ss))W("Chương trình cho phép chạy song song",`Cột ${C.ss} ghi “${p.ss}”, nên câu “không được áp dụng song song” đã được bỏ khỏi công văn.`,"xem");
+    const vung=/^[A-Z]{2}/.exec(p.ma)?.[0];
+    if(!(CFG.vung||["CQ"]).includes(vung))p.warn.unshift({c:"loi",t:`Chưa có mẫu công văn riêng cho mã ${vung||p.ma}`,b:"Đang dùng mẫu miền Bắc. Kiểm tra số công văn, nơi ký, người liên hệ và người ký trước khi trình."});
+    const codes=Object.keys(all),kh=CFG.khach.find(h=>codes.some(c=>c in h.tinh));p.kh=kh?kh.ten:"";
     p.tinh=kh?[...new Set(codes.map(c=>kh.tinh[c]).filter(Boolean))]:[];
     const miss=codes.filter(c=>!kh||!kh.tinh[c]);
-    if(miss.length)W("Có điểm giao chưa có trong danh mục",miss.map(c=>all[c].ten+" ("+c+")").join(", ")+". Hãy bổ sung khách hàng và địa bàn bằng tay.");
+    if(miss.length)W("Có điểm giao chưa có địa bàn trong danh mục",miss.map(c=>all[c].ten+" ("+c+")").join(", ")+". Hãy điền khách hàng và địa bàn bằng tay.");
   });
   return progs}
 function data(){
@@ -150,11 +169,12 @@ async function show(){
   const vals=[b.D.SOCV,b.D.NGAYCV,b.D.MA,b.D.DIABAN,b.D.TU,b.D.DEN,b.D.SPBAN,b.D.SPKM,b.D.KH,b.D.TONG,b.D.PHANBO,b.D.GIABAN,b.D.GIAKM,b.D.SONGSONG,...b.D.COCAU].filter(Boolean).map(esc).sort((a,b)=>b.length-a.length);
   const re=new RegExp([...new Set(vals)].map(s=>s.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")).join("|"),"g");
   $("pv").innerHTML=ps.map(t=>"<p>"+esc(t).replace(re,m=>"<mark>"+m+"</mark>")+"</p>").join("")}
-function pick(){const p=S[+$("prog").value],n=new Date();$("TU").value=p.tu;$("DEN").value=p.den;$("KH").value=p.kh;$("DIABAN").value=p.tinh.join(", ");
+const O=["SOCV","NGAY","TU","DEN","VAT","KH","DIABAN"];let nho={};
+function pick(){const p=S[+$("prog").value],n=new Date();if(p.form){O.forEach(i=>$(i).value=p.form[i]);["KH","DIABAN"].forEach(i=>{if(!$(i).value)$(i).value=nho[i]||""});return show()}$("TU").value=p.tu;$("DEN").value=p.den;$("KH").value=p.kh||nho.KH||"";$("DIABAN").value=p.tinh.join(", ")||nho.DIABAN||"";
   $("NGAY").value=`${n.getFullYear()}-${pad(n.getMonth()+1)}-${pad(n.getDate())}`;$("SOCV").value=`${String(n.getFullYear()).slice(2)}${pad(n.getMonth()+1)}${pad(n.getDate())}/____/${CFG.kyHieu}`;
   const d=dval(p.tu);$("VAT").value=d&&d.getFullYear()>=2027?10:8;return show()}
 async function load(f){$("err").textContent="";$("ui").hidden=true;$("fn").textContent=f.name;
-  try{S=parse(await readXlsx(await f.arrayBuffer()));$("prog").innerHTML=S.map((p,i)=>`<option value="${i}">${esc(p.ma)}</option>`).join("");$("progL").hidden=S.length<2;await pick();$("ui").hidden=false}
+  try{S=parse(await readXlsx(await f.arrayBuffer()));nho={};$("prog").innerHTML=S.map((p,i)=>`<option value="${i}">${esc(p.ma+" - "+(p.items.length>1?p.items.length+" sản phẩm":p.items[0]?.tb||"chưa đọc được"))}</option>`).join("");$("all").hidden=S.length<2;$("all").textContent=`Tải tất cả ${S.length} công văn (zip)`;$("progL").hidden=S.length<2;await pick();$("ui").hidden=false}
   catch(e){$("err").textContent=/zip|central/i.test(e.message)?"Không mở được file. Hãy lưu lại dưới dạng .xlsx (không đặt mật khẩu) rồi thử lại.":e.message}}
 $("file").onchange=e=>{if(e.target.files[0])load(e.target.files[0]);e.target.value=""};
 const dz=$("drop");["dragover","dragenter"].forEach(n=>dz.addEventListener(n,e=>{e.preventDefault();dz.classList.add("on")}));dz.addEventListener("dragleave",()=>dz.classList.remove("on"));
@@ -164,8 +184,12 @@ function ready(){const ok=!!CFG;$("setup").hidden=ok;$("drop").hidden=!ok;$("foo
 async function check(c){if(!c||!c.mauWord||!Array.isArray(c.khach)||!c.kyHieu)throw 0;const z=await JSZip.loadAsync(c.mauWord,{base64:true});if(!(await z.file("word/document.xml").async("string")).includes("{{COCAU}}"))throw 0;return c}
 $("cfg").onchange=async e=>{const f=e.target.files[0];e.target.value="";if(!f)return;$("cfgErr").textContent="";
   try{CFG=await check(JSON.parse(await f.text()));try{localStorage.setItem(KEY,JSON.stringify(CFG))}catch(_){}ready()}catch(_){$("cfgErr").textContent="File cấu hình không đúng. Hãy chọn file cau-hinh-cong-van.json mới nhất."}};
-$("reset").onclick=e=>{e.preventDefault();CFG=null;try{localStorage.removeItem(KEY)}catch(_){}$("ui").hidden=true;$("err").textContent="";$("fn").textContent="File .xlsx có sheet KA";ready()};
+$("reset").onclick=e=>{e.preventDefault();CFG=null;try{localStorage.removeItem(KEY)}catch(_){}$("ui").hidden=true;$("err").textContent="";$("fn").textContent="File .xlsx theo mẫu CTKM gửi IT";ready()};
 (async()=>{try{CFG=await check(JSON.parse(localStorage.getItem(KEY)))}catch(_){CFG=null}ready()})();
-$("prog").onchange=pick;["SOCV","NGAY","TU","DEN","VAT","KH","DIABAN"].forEach(i=>$(i).addEventListener("input",show));
-$("dl").onclick=async()=>{const {D,z}=await build(),b=await z.generateAsync({type:"blob",compression:"DEFLATE",mimeType:"application/vnd.openxmlformats-officedocument.wordprocessingml.document"}),a=document.createElement("a");a.href=URL.createObjectURL(b);a.download=D.MA.replace(/[^\w]+/g,"_")+".docx";a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5e3)};
+$("prog").onchange=pick;O.forEach(i=>$(i).addEventListener("input",()=>{const p=S[+$("prog").value];p.form=Object.fromEntries(O.map(k=>[k,$(k).value]));if(i=="KH"||i=="DIABAN")nho[i]=$(i).value;show()}));
+const tai=(b,n)=>{const a=document.createElement("a");a.href=URL.createObjectURL(b);a.download=n;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5e3)},ten=D=>D.MA.replace(/[^\w]+/g,"_")+".docx",
+ word=z=>z.generateAsync({type:"blob",compression:"DEFLATE",mimeType:"application/vnd.openxmlformats-officedocument.wordprocessingml.document"});
+$("dl").onclick=async()=>{const {D,z}=await build();tai(await word(z),ten(D))};
+$("all").onclick=async()=>{const cu=$("prog").value,Z=new JSZip();$("all").disabled=true;try{for(let i=0;i<S.length;i++){if(!S[i].items.length)continue;$("prog").value=i;await pick();const {D,z}=await build();Z.file(ten(D),await word(z))}
+  tai(await Z.generateAsync({type:"blob"}),"cong-van-"+S.length+"-chuong-trinh.zip")}finally{$("prog").value=cu;await pick();$("all").disabled=false}};
 </script></body></html>

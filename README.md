@@ -13,5 +13,5 @@ Settings > Pages > Deploy from a branch > `main` / `root`.
 
 ## Sử dụng
 1. Lần đầu trên mỗi máy: chọn file `cau-hinh-cong-van.json` được cấp nội bộ.
-2. Kéo file Excel (có sheet `KA` và `MAT GROUP`) vào trang.
+2. Kéo file Excel (mẫu có sheet `KA` hoặc `SAP`) vào trang.
 3. Xem cảnh báo, điền số công văn, bấm **Tải công văn Word**.
