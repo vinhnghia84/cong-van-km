@@ -22,8 +22,8 @@ li b{display:block}.loi b{color:var(--red)}.xem b{color:var(--amb)}.ok{color:var
 </style></head><body><main>
 <h1>Tạo công văn khuyến mại từ Excel</h1>
 <p class="mut">File được xử lý ngay trong trình duyệt, không tải lên máy chủ nào.</p>
-<section id="setup" hidden><h2>Cài đặt lần đầu</h2><p>Chọn file cấu hình được cấp nội bộ (<b>cau-hinh-cong-van.json</b>). Chỉ cần làm một lần trên mỗi máy.</p>
-<label class="f">File cấu hình<input class="i" type="file" id="cfg" accept=".json"></label><p id="cfgErr" class="e" role="alert"></p></section>
+<section id="setup" hidden><h2>Bước 1: chọn file cấu hình</h2><p>Chọn file <b>cau-hinh-cong-van.json</b> được cấp nội bộ. Đây <b>chưa phải</b> chỗ chọn file Excel. Chỉ làm một lần trên mỗi máy, sau đó ô kéo file Excel sẽ hiện ra.</p>
+<label class="f">File cấu hình (.json)<input class="i" type="file" id="cfg"></label><p id="huyP" hidden><a href="#" id="huy">Giữ cấu hình hiện tại</a></p><p id="cfgErr" class="e" role="alert"></p></section>
 <label id="drop"><input type="file" id="file" accept=".xlsx"><b>Kéo file Excel CTKM vào đây, hoặc bấm để chọn</b><br><span class="mut" id="fn">File .xlsx theo mẫu CTKM gửi IT</span></label>
 <p id="err" role="alert"></p>
 <div class="grid" id="ui" hidden><div>
@@ -182,9 +182,10 @@ dz.addEventListener("drop",e=>{e.preventDefault();dz.classList.remove("on");if(e
 const KEY="cong-van-km";
 function ready(){const ok=!!CFG;$("setup").hidden=ok;$("drop").hidden=!ok;$("foot").hidden=!ok;if(ok)$("cfgInfo").textContent="Cấu hình ngày "+CFG.ngay+", "+CFG.khach.length+" khách hàng."}
 async function check(c){if(!c||!c.mauWord||!Array.isArray(c.khach)||!c.kyHieu)throw 0;const z=await JSZip.loadAsync(c.mauWord,{base64:true});if(!(await z.file("word/document.xml").async("string")).includes("{{COCAU}}"))throw 0;return c}
-$("cfg").onchange=async e=>{const f=e.target.files[0];e.target.value="";if(!f)return;$("cfgErr").textContent="";
+$("cfg").onchange=async e=>{const f=e.target.files[0];e.target.value="";if(!f)return;$("cfgErr").textContent="";if(/\.xls[xm]?$/i.test(f.name)){$("cfgErr").textContent="Đây là file Excel. Ở bước này hãy chọn file cau-hinh-cong-van.json trước, rồi mới kéo file Excel vào.";return}
   try{CFG=await check(JSON.parse(await f.text()));try{localStorage.setItem(KEY,JSON.stringify(CFG))}catch(_){}ready()}catch(_){$("cfgErr").textContent="File cấu hình không đúng. Hãy chọn file cau-hinh-cong-van.json mới nhất."}};
-$("reset").onclick=e=>{e.preventDefault();CFG=null;try{localStorage.removeItem(KEY)}catch(_){}$("ui").hidden=true;$("err").textContent="";$("fn").textContent="File .xlsx theo mẫu CTKM gửi IT";ready()};
+$("reset").onclick=e=>{e.preventDefault();$("ui").hidden=true;$("err").textContent="";$("cfgErr").textContent="";$("fn").textContent="File .xlsx theo mẫu CTKM gửi IT";$("setup").hidden=false;$("huyP").hidden=false;$("drop").hidden=true;$("foot").hidden=true};
+$("huy").onclick=e=>{e.preventDefault();ready()};
 (async()=>{try{CFG=await check(JSON.parse(localStorage.getItem(KEY)))}catch(_){CFG=null}ready()})();
 $("prog").onchange=pick;O.forEach(i=>$(i).addEventListener("input",()=>{const p=S[+$("prog").value];p.form=Object.fromEntries(O.map(k=>[k,$(k).value]));if(i=="KH"||i=="DIABAN")nho[i]=$(i).value;show()}));
 const tai=(b,n)=>{const a=document.createElement("a");a.href=URL.createObjectURL(b);a.download=n;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5e3)},ten=D=>D.MA.replace(/[^\w]+/g,"_")+".docx",
