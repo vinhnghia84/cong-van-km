@@ -145,10 +145,10 @@ function parse(wb){
   return progs}
 function data(){
   const p=S[+$("prog").value],v=1+(+$("VAT").value||0)/100,I=p.items,u=a=>[...new Set(a)];
-  const names=(t,g)=>{const o=[];I.forEach(i=>{const m=/^(.*\S)\s+(\S+)$/.exec(i[t]),l=o[o.length-1];if(l&&l.g==i[g]&&l.b==m[1]){if(!l.s.includes(m[2]))l.s.push(m[2])}else o.push({b:m[1],g:i[g],s:[m[2]]})});return o.map(x=>x.b+" "+(x.s.length>1?x.s.slice(0,-1).join(", ")+" và "+x.s.at(-1):x.s[0])).join(", ")};
+  const names=t=>u(I.map(i=>i[t])).join(", "); // luôn ghi đủ tên từng sản phẩm, không gộp dung tích
   const d=new Date($("NGAY").value+"T00:00"),price=(t,g)=>u(I.map(i=>`${i[t]} ${fmt(i[g]*v)} đồng/ thùng`)).join(", ");
   return {p,MA:p.ma,SOCV:$("SOCV").value,NGAYCV:isNaN(d)?"…":`${pad(d.getDate())} tháng ${pad(d.getMonth()+1)} năm ${d.getFullYear()}`,TU:$("TU").value,DEN:$("DEN").value,KH:$("KH").value,DIABAN:$("DIABAN").value.trim().replace(/\.$/,""),
-   SPBAN:names("tb","gb"),SPKM:names("tk","gk"),TONG:fmt(I.reduce((a,i)=>a+i.sl*Math.round(i.gk*v),0)),
+   SPBAN:names("tb"),SPKM:names("tk"),TONG:fmt(I.reduce((a,i)=>a+i.sl*Math.round(i.gk*v),0)),
    COCAU:I.map(i=>{const s=i.rows.map((x,n)=>`${n?"mua":"Mua"} ${pad(x.mua)} thùng ${i.tb} ${n?"tặng":"khuyến mại"} ${pad(x.tang)} thùng ${i.tk}`);return s.join(" và ")+`, chi phí khuyến mại ${+i.pt.toFixed(1)}%.`}),
    PHANBO:I.map(i=>`${i.sl} thùng ${i.tk}`).join(", "),GIABAN:price("tb","gb"),GIAKM:price("tk","gk"),SONGSONG:u(I.map(i=>i.tb)).join(", ")}}
 async function build(){
@@ -159,8 +159,10 @@ async function build(){
 let seq=0;
 async function show(){
   const me=++seq,b=await build();if(me!=seq)return;
-  const p=b.D.p,w=[...p.warn],d=dval($("TU").value),vat=+$("VAT").value;
-  if(d&&d.getFullYear()>=2027&&vat==8)w.unshift({c:"loi",t:"Thuế GTGT 8% đã hết hiệu lực từ 01/01/2027",b:"Chương trình chạy từ "+$("TU").value+". Hãy xác nhận với kế toán trước khi giữ mức 8%."});
+  const p=b.D.p,w=[...p.warn],bd=dval($("TU").value),kt=dval($("DEN").value),d=kt||bd,vat=+$("VAT").value;
+  if(bd&&kt&&(kt-bd)/864e5>100){const g=new Date(bd);g.setFullYear(g.getFullYear()+1);w.unshift({c:"loi",t:`Ngày chương trình có thể sai: dài ${Math.round((kt-bd)/864e5)+1} ngày`,b:`Excel ghi từ ${$("TU").value} đến ${$("DEN").value}.`+(g<=kt?` Có phải ngày bắt đầu là ${pad(g.getDate())}/${pad(g.getMonth()+1)}/${g.getFullYear()} không?`:"")+" Sửa ở ô Từ ngày, Đến ngày và trong Excel."})}
+  else if(bd&&kt&&bd.getFullYear()<2027&&kt.getFullYear()>=2027)w.unshift({c:"loi",t:"Chương trình chạy qua hai mức thuế",b:"Đến 31/12/2026 là 8%, từ 01/01/2027 là 10%. Hãy hỏi kế toán nên ghi giá theo mức nào."});
+  if(d&&d.getFullYear()>=2027&&vat==8)w.unshift({c:"loi",t:"Thuế GTGT 8% đã hết hiệu lực từ 01/01/2027",b:"Chương trình chạy đến "+$("DEN").value+". Hãy xác nhận với kế toán trước khi giữ mức 8%."});
   if(d&&d.getFullYear()>=2027&&vat==10)w.push({c:"xem",t:"Giá đang tính thuế GTGT 10%",b:"Mức 8% áp dụng đến hết 31/12/2026. Hãy xác nhận với kế toán."});
   if(!/\d{6}\/\d+\//.test($("SOCV").value))w.unshift({c:"loi",t:"Chưa có số công văn",b:"Điền số thứ tự vào ô Số công văn."});
   if(!$("KH").value.trim()||!$("DIABAN").value.trim())w.unshift({c:"loi",t:"Thiếu khách hàng hoặc địa bàn",b:"Điền vào ô bên dưới trước khi tải."});
@@ -172,7 +174,7 @@ async function show(){
 const O=["SOCV","NGAY","TU","DEN","VAT","KH","DIABAN"];let nho={};
 function pick(){const p=S[+$("prog").value],n=new Date();if(p.form){O.forEach(i=>$(i).value=p.form[i]);["KH","DIABAN"].forEach(i=>{if(!$(i).value)$(i).value=nho[i]||""});return show()}$("TU").value=p.tu;$("DEN").value=p.den;$("KH").value=p.kh||nho.KH||"";$("DIABAN").value=p.tinh.join(", ")||nho.DIABAN||"";
   $("NGAY").value=`${n.getFullYear()}-${pad(n.getMonth()+1)}-${pad(n.getDate())}`;$("SOCV").value=`${String(n.getFullYear()).slice(2)}${pad(n.getMonth()+1)}${pad(n.getDate())}/____/${CFG.kyHieu}`;
-  const d=dval(p.tu);$("VAT").value=d&&d.getFullYear()>=2027?10:8;return show()}
+  const d=dval(p.den)||dval(p.tu);$("VAT").value=d&&d.getFullYear()>=2027?10:8;return show()}
 async function load(f){$("err").textContent="";$("ui").hidden=true;$("fn").textContent=f.name;
   try{S=parse(await readXlsx(await f.arrayBuffer()));nho={};$("prog").innerHTML=S.map((p,i)=>`<option value="${i}">${esc(p.ma+" - "+(p.items.length>1?p.items.length+" sản phẩm":p.items[0]?.tb||"chưa đọc được"))}</option>`).join("");$("all").hidden=S.length<2;$("all").textContent=`Tải tất cả ${S.length} công văn (zip)`;$("progL").hidden=S.length<2;await pick();$("ui").hidden=false}
   catch(e){$("err").textContent=/zip|central/i.test(e.message)?"Không mở được file. Hãy lưu lại dưới dạng .xlsx (không đặt mật khẩu) rồi thử lại.":e.message}}
