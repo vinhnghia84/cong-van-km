@@ -17,7 +17,7 @@ button{width:100%;padding:12px;border:0;border-radius:6px;background:var(--g);co
 :focus-visible{outline:3px solid #7cb893;outline-offset:1px}
 ul{margin:0;padding:0;list-style:none}li{padding:9px 0;border-top:1px solid var(--line)}li:first-child{border:0;padding-top:0}
 li b{display:block}.loi b{color:var(--red)}.xem b{color:var(--amb)}.ok{color:var(--g);font-weight:600}
-#pv{font:16px/1.5 "Times New Roman",serif}#pv p{margin:0 0 8px}#pv mark{background:#e3f1e7;color:inherit;padding:0 2px}
+#pv{font:16px/1.5 "Times New Roman",serif}#pv p{margin:0 0 8px}#pv mark{background:#e3f1e7;color:inherit;padding:0 2px}#pv mark.ss{background:#ffe08a;font-weight:700}
 .e,#err{color:var(--red);font-weight:600}[hidden]{display:none!important}
 </style></head><body><main>
 <h1>Tạo công văn khuyến mại từ Excel</h1>
@@ -33,6 +33,7 @@ li b{display:block}.loi b{color:var(--red)}.xem b{color:var(--amb)}.ok{color:var
 <label class="f">Số công văn<input class="i" id="SOCV"></label>
 <label class="f">Ngày công văn<input class="i" id="NGAY" type="date"></label>
 <div class="two"><label class="f">Từ ngày<input class="i" id="TU"></label><label class="f">Đến ngày<input class="i" id="DEN"></label></div>
+<label class="f">Song song với CTKM khác<select id="SS"><option value="khong">Không được song song</option><option value="co">Được song song</option></select></label>
 <label class="f">Thuế GTGT (%)<input class="i" id="VAT" type="number" min="0" max="20" step="0.5"></label>
 <label class="f">Khách hàng<input class="i" id="KH"></label>
 <label class="f">Địa bàn<textarea id="DIABAN" rows="4"></textarea></label>
@@ -134,7 +135,7 @@ function parse(wb){
     const m=/tháng\s*([\d&,\s-]+)\/\s*(\d{4})/i.exec(p.ctx),d=dval(p.tu),e=dval(p.den);
     if(m&&d&&(+m[2]!=d.getFullYear()||!m[1].match(/\d+/g).map(Number).includes(d.getMonth()+1)))W("Cột “Tình hình chung” còn nội dung cũ",`Đang ghi “tháng ${m[1].trim()}/${m[2]}” trong khi chương trình chạy từ ${p.tu}. Không ảnh hưởng công văn, nhưng nên sửa trong Excel.`,"xem");
     if(!d||!e)W("Ngày chương trình chưa đọc được","Hãy nhập tay theo dạng ngày/tháng/năm.");else if(e<d)W("Ngày kết thúc sớm hơn ngày bắt đầu",p.tu+" đến "+p.den);
-    if(p.ss&&!/^không/i.test(p.ss))W("Chương trình cho phép chạy song song",`Cột ${C.ss} ghi “${p.ss}”, nên câu “không được áp dụng song song” đã được bỏ khỏi công văn.`,"xem");
+    if(!/^(không|có)/i.test(p.ss))W("Chưa rõ có được song song hay không",(C.ss?`Cột ${C.ss} ${p.ss?"ghi “"+p.ss+"”":"để trống"}`:"Excel không có cột này")+". Đang để là không được song song, hãy chọn lại ở ô bên dưới nếu cần.");
     const vung=/^[A-Z]{2}/.exec(p.ma)?.[0];
     if(!(CFG.vung||["CQ"]).includes(vung))p.warn.unshift({c:"loi",t:`Chưa có mẫu công văn riêng cho mã ${vung||p.ma}`,b:"Đang dùng mẫu miền Bắc. Kiểm tra số công văn, nơi ký, người liên hệ và người ký trước khi trình."});
     const codes=Object.keys(all),kh=CFG.khach.find(h=>codes.some(c=>c in h.tinh));p.kh=kh?kh.ten:"";
@@ -150,10 +151,10 @@ function data(){
   return {p,MA:p.ma,SOCV:$("SOCV").value,NGAYCV:isNaN(d)?"…":`${pad(d.getDate())} tháng ${pad(d.getMonth()+1)} năm ${d.getFullYear()}`,TU:$("TU").value,DEN:$("DEN").value,KH:$("KH").value,DIABAN:$("DIABAN").value.trim().replace(/\.$/,""),
    SPBAN:names("tb"),SPKM:names("tk"),TONG:fmt(I.reduce((a,i)=>a+i.sl*Math.round(i.gk*v),0)),
    COCAU:I.map(i=>{const s=i.rows.map((x,n)=>`${n?"mua":"Mua"} ${pad(x.mua)} thùng ${i.tb} ${n?"tặng":"khuyến mại"} ${pad(x.tang)} thùng ${i.tk}`);return s.join(" và ")+`, chi phí khuyến mại ${+i.pt.toFixed(1)}%.`}),
-   PHANBO:I.map(i=>`${i.sl} thùng ${i.tk}`).join(", "),GIABAN:price("tb","gb"),GIAKM:price("tk","gk"),SONGSONG:u(I.map(i=>i.tb)).join(", ")}}
+   PHANBO:I.map(i=>`${i.sl} thùng ${i.tk}`).join(", "),GIABAN:price("tb","gb"),GIAKM:price("tk","gk"),SONGSONG:u(I.map(i=>i.tb)).join(", "),CUMSS:($("SS").value=="co"?"":"không ")+"được áp dụng song song"}}
 async function build(){
   const D=data(),z=await JSZip.loadAsync(CFG.mauWord,{base64:true});let x=await z.file("word/document.xml").async("string");
-  x=x.replace(/<w:p[ >](?:(?!<\/w:p>)[\s\S])*<\/w:p>/g,q=>q.includes("{{COCAU}}")?D.COCAU.map(t=>q.replace("{{COCAU}}",()=>esc(t))).join(""):q.includes("{{SONGSONG}}")&&D.p.ss&&!/^không/i.test(D.p.ss)?"":q);
+  x=x.replace(/<w:p[ >](?:(?!<\/w:p>)[\s\S])*<\/w:p>/g,q=>q.includes("{{COCAU}}")?D.COCAU.map(t=>q.replace("{{COCAU}}",()=>esc(t))).join(""):q.includes("{{SONGSONG}}")?q.replace("không được áp dụng song song",()=>D.CUMSS):q);
   x=x.replace(/\{\{(\w+)\}\}/g,(_,k)=>esc(D[k]));z.file("word/document.xml",x,{createFolders:false});
   return {D,x,z}}
 let seq=0;
@@ -164,15 +165,16 @@ async function show(){
   else if(bd&&kt&&bd.getFullYear()<2027&&kt.getFullYear()>=2027)w.unshift({c:"loi",t:"Chương trình chạy qua hai mức thuế",b:"Đến 31/12/2026 là 8%, từ 01/01/2027 là 10%. Hãy hỏi kế toán nên ghi giá theo mức nào."});
   if(d&&d.getFullYear()>=2027&&vat==8)w.unshift({c:"loi",t:"Thuế GTGT 8% đã hết hiệu lực từ 01/01/2027",b:"Chương trình chạy đến "+$("DEN").value+". Hãy xác nhận với kế toán trước khi giữ mức 8%."});
   if(d&&d.getFullYear()>=2027&&vat==10)w.push({c:"xem",t:"Giá đang tính thuế GTGT 10%",b:"Mức 8% áp dụng đến hết 31/12/2026. Hãy xác nhận với kế toán."});
+  if(/^(không|có)/i.test(p.ss)&&/^có/i.test(p.ss)!=($("SS").value=="co"))w.unshift({c:"loi",t:"Song song: đang chọn khác Excel",b:`Excel ghi “${p.ss}”, công văn đang ghi “${b.D.CUMSS}”.`});
   if(!/\d{6}\/\d+\//.test($("SOCV").value))w.unshift({c:"loi",t:"Chưa có số công văn",b:"Điền số thứ tự vào ô Số công văn."});
   if(!$("KH").value.trim()||!$("DIABAN").value.trim())w.unshift({c:"loi",t:"Thiếu khách hàng hoặc địa bàn",b:"Điền vào ô bên dưới trước khi tải."});
   $("warn").innerHTML=w.length?w.map(q=>`<li class="${q.c}"><b>${esc(q.t)}</b>${esc(q.b)}</li>`).join(""):'<li class="ok">Không phát hiện điểm nào cần sửa.</li>';
   const orig=new DOMParser().parseFromString(b.x,"application/xml"),ps=[...orig.getElementsByTagNameNS("*","p")].map(q=>[...q.getElementsByTagNameNS("*","t")].map(t=>t.textContent).join("").trim()).filter(Boolean);
-  const vals=[b.D.SOCV,b.D.NGAYCV,b.D.MA,b.D.DIABAN,b.D.TU,b.D.DEN,b.D.SPBAN,b.D.SPKM,b.D.KH,b.D.TONG,b.D.PHANBO,b.D.GIABAN,b.D.GIAKM,b.D.SONGSONG,...b.D.COCAU].filter(Boolean).map(esc).sort((a,b)=>b.length-a.length);
+  const vals=[b.D.SOCV,b.D.NGAYCV,b.D.MA,b.D.DIABAN,b.D.TU,b.D.DEN,b.D.SPBAN,b.D.SPKM,b.D.KH,b.D.TONG,b.D.PHANBO,b.D.GIABAN,b.D.GIAKM,b.D.SONGSONG,b.D.CUMSS,...b.D.COCAU].filter(Boolean).map(esc).sort((a,b)=>b.length-a.length);
   const re=new RegExp([...new Set(vals)].map(s=>s.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")).join("|"),"g");
-  $("pv").innerHTML=ps.map(t=>"<p>"+esc(t).replace(re,m=>"<mark>"+m+"</mark>")+"</p>").join("")}
-const O=["SOCV","NGAY","TU","DEN","VAT","KH","DIABAN"];let nho={};
-function pick(){const p=S[+$("prog").value],n=new Date();if(p.form){O.forEach(i=>$(i).value=p.form[i]);["KH","DIABAN"].forEach(i=>{if(!$(i).value)$(i).value=nho[i]||""});return show()}$("TU").value=p.tu;$("DEN").value=p.den;$("KH").value=p.kh||nho.KH||"";$("DIABAN").value=p.tinh.join(", ")||nho.DIABAN||"";
+  $("pv").innerHTML=ps.map(t=>"<p>"+esc(t).replace(re,m=>(m==b.D.CUMSS?'<mark class="ss">':"<mark>")+m+"</mark>")+"</p>").join("")}
+const O=["SS","SOCV","NGAY","TU","DEN","VAT","KH","DIABAN"];let nho={};
+function pick(){const p=S[+$("prog").value],n=new Date();if(p.form){O.forEach(i=>$(i).value=p.form[i]);["KH","DIABAN"].forEach(i=>{if(!$(i).value)$(i).value=nho[i]||""});return show()}$("TU").value=p.tu;$("DEN").value=p.den;$("SS").value=/^có/i.test(p.ss)?"co":"khong";$("KH").value=p.kh||nho.KH||"";$("DIABAN").value=p.tinh.join(", ")||nho.DIABAN||"";
   $("NGAY").value=`${n.getFullYear()}-${pad(n.getMonth()+1)}-${pad(n.getDate())}`;$("SOCV").value=`${String(n.getFullYear()).slice(2)}${pad(n.getMonth()+1)}${pad(n.getDate())}/____/${CFG.kyHieu}`;
   const d=dval(p.den)||dval(p.tu);$("VAT").value=d&&d.getFullYear()>=2027?10:8;return show()}
 async function load(f){$("err").textContent="";$("ui").hidden=true;$("fn").textContent=f.name;
