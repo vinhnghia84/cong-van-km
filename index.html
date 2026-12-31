@@ -2,48 +2,86 @@
 <html lang="vi"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; form-action 'none'; base-uri 'none'"><meta name="robots" content="noindex"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Tạo công văn khuyến mại từ Excel</title>
 <style>
-:root{--ink:#1c2a22;--mut:#5c6b62;--line:#d5ddd7;--bg:#f4f6f3;--g:#17693a;--red:#a62b1f;--amb:#8a5a00}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "Segoe UI",Arial,sans-serif}
-main{max-width:1240px;margin:0 auto;padding:28px 20px 60px}h1{font-size:24px;margin:0 0 4px}h2{font-size:16px;margin:0 0 12px}
-p{margin:0 0 10px}.mut{color:var(--mut)}
-#drop{display:block;margin:18px 0;padding:26px;border:2px dashed #9db3a5;border-radius:8px;background:#fff;text-align:center;cursor:pointer}
-#drop.on,#drop:focus-within{border-color:var(--g);background:#edf5ef}#drop input{position:absolute;opacity:0;width:1px}
-.grid{display:grid;grid-template-columns:minmax(320px,430px) 1fr;gap:20px;align-items:start}@media(max-width:860px){.grid{grid-template-columns:1fr}}
-section{background:#fff;border:1px solid var(--line);border-radius:8px;padding:18px;margin-bottom:20px}
-label.f{display:block;margin-bottom:12px;font-weight:600;font-size:13px}input.i,textarea,select{width:100%;margin-top:4px;padding:8px 10px;border:1px solid #aebbb2;border-radius:5px;font:15px/1.4 inherit;font-family:inherit;color:inherit;background:#fff}
-.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-button{width:100%;padding:12px;border:0;border-radius:6px;background:var(--g);color:#fff;font:600 16px inherit;font-family:inherit;cursor:pointer}button:hover{background:#0f5029}
-#chon{border:1px solid #aebbb2;border-radius:5px;margin:0 0 12px;padding:6px 10px;min-width:0}#chon legend{font-weight:600;font-size:13px;padding:0 4px}
-#chonL{max-height:260px;overflow:auto}#chonL label{display:flex;gap:8px;align-items:flex-start;padding:5px 0;font-size:14px;cursor:pointer}#chonL input{margin-top:4px}#chonL small{display:block;color:var(--mut);font-size:12.5px}
-button:disabled{opacity:.5;cursor:not-allowed}
-.phu{margin-top:10px;background:#fff;color:var(--g);border:1px solid var(--g)}.phu:hover{background:#edf5ef}
-:focus-visible{outline:3px solid #7cb893;outline-offset:1px}
-ul{margin:0;padding:0;list-style:none}li{padding:9px 0;border-top:1px solid var(--line)}li:first-child{border:0;padding-top:0}
-li b{display:block}.loi b{color:var(--red)}.xem b{color:var(--amb)}.ok{color:var(--g);font-weight:600}
-#pv{font:16px/1.5 "Times New Roman",serif}#pv p{margin:0 0 8px}#pv mark{background:#e3f1e7;color:inherit;padding:0 2px}#pv mark.ss{background:#ffe08a;font-weight:700}
-.e,#err{color:var(--red);font-weight:600}[hidden]{display:none!important}
-</style></head><body><main>
-<h1>Tạo công văn khuyến mại từ Excel</h1>
-<p class="mut">File được xử lý ngay trong trình duyệt, không tải lên máy chủ nào.</p>
-<section id="setup" hidden><h2>Bước 1: chọn file cấu hình</h2><p>Chọn file <b>cau-hinh-cong-van.json</b> được cấp nội bộ. Đây <b>chưa phải</b> chỗ chọn file Excel. Chỉ làm một lần trên mỗi máy, sau đó ô kéo file Excel sẽ hiện ra.</p>
-<label class="f">File cấu hình (.json)<input class="i" type="file" id="cfg"></label><p id="huyP" hidden><a href="#" id="huy">Giữ cấu hình hiện tại</a></p><p id="cfgErr" class="e" role="alert"></p></section>
-<label id="drop"><input type="file" id="file" accept=".xlsx"><b>Kéo file Excel CTKM vào đây, hoặc bấm để chọn</b><br><span class="mut" id="fn">File .xlsx theo mẫu CTKM gửi IT</span></label>
+/* Bàn làm việc: bảng điều khiển bên trái, tờ công văn khổ A4 bên phải. Vàng bút dạ = số liệu lấy từ Excel */
+:root{--muc:#16233b;--mo:#56637a;--ke:#d6dde8;--ban:#e6ebf2;--nen:#f7f9fc;--xanh:#1d4ed8;--xanh2:#1740b0;--nhat:#e9effd;--da:#fff0a8;--cam:#ffc46b;--do:#b42318;--vang:#8a5300;--la:#12704a;color-scheme:light}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;min-height:100vh;background:var(--ban);color:var(--muc);font:15px/1.5 "Segoe UI Variable Text","Segoe UI",Inter,Arial,sans-serif;display:flex;flex-direction:column}
+p{margin:0}a{color:var(--xanh)}
+:focus-visible{outline:3px solid #8fb0ff;outline-offset:2px}
+.tren{display:flex;align-items:center;justify-content:space-between;gap:8px 24px;flex-wrap:wrap;padding:12px 24px;background:var(--muc);color:#fff}
+.tren h1{font-size:18px;font-weight:650;margin:0;letter-spacing:-.01em}.tren p{font-size:13px;color:#c5d0e4}.tren a{color:#fff;text-underline-offset:3px;margin-left:8px}
+main{flex:1;display:flex;flex-direction:column;min-height:0}
+/* màn hình đầu */
+#setup,#drop:not(.gon){width:min(680px,calc(100% - 40px));margin:max(48px,12vh) auto 0;background:#fff;border-radius:14px}
+#setup{padding:32px}#setup h2{font-size:24px;line-height:1.25;margin:0 0 8px;letter-spacing:-.015em}#setup p{color:var(--mo);margin-bottom:18px}
+#cfg{display:block;width:100%;padding:14px;border:2px dashed #a9b8d3;border-radius:10px;background:var(--nen);font:inherit;cursor:pointer}
+#cfg::file-selector-button{font:600 14px "Segoe UI",Inter,sans-serif;padding:9px 16px;margin-right:14px;border:0;border-radius:7px;background:var(--xanh);color:#fff;cursor:pointer}
+#drop{cursor:pointer;display:block}#drop input{position:absolute;opacity:0;width:1px;height:1px}
+#drop:not(.gon){padding:52px 32px 44px;text-align:center;border:2px dashed #a9b8d3}
+#drop:not(.gon):hover{border-color:var(--xanh)}#drop.on{border-color:var(--xanh)!important;background:var(--nhat)!important}#drop:focus-within{outline:3px solid #8fb0ff;outline-offset:2px}
+#drop svg{display:block;width:64px;height:64px;margin:0 auto 18px}#dropT{display:block;font-size:24px;line-height:1.25;font-weight:650;letter-spacing:-.015em}#fn{display:block;margin-top:6px;color:var(--mo)}
+#drop .nut{display:inline-block;margin-top:20px;padding:11px 22px;border-radius:9px;background:var(--xanh);color:#fff;font-weight:600}
+#drop:not(.gon) #he{display:none}
+#drop.gon{display:flex;align-items:center;gap:14px;padding:10px 24px;background:#fff;border:0;border-bottom:1px solid var(--ke)}
+#drop.gon svg{width:30px;height:30px;margin:0;flex:none}#drop.gon #dropT{display:none}#drop.gon #ten{flex:1;min-width:0;line-height:1.35}
+#drop.gon #fn{margin:0;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#he{display:block;font-weight:650;font-size:16px}
+#drop.gon .nut{margin:0;padding:7px 14px;background:var(--nhat);color:var(--xanh2);font-size:14px;white-space:nowrap}
+#err{color:var(--do);font-weight:600}#err:not(:empty){width:min(680px,calc(100% - 40px));margin:18px auto;padding:14px 18px;border-radius:10px;background:#fdeceb}.e{color:var(--do)!important;font-weight:600}
+/* hai cột */
+#ui{flex:1;display:grid;grid-template-columns:minmax(360px,440px) minmax(0,1fr);min-height:0}
+#trai{background:#fff;border-right:1px solid var(--ke);display:flex;flex-direction:column;min-height:0}
+#cuon{padding:20px 24px 8px}h2{font-size:16px;font-weight:650;margin:0 0 10px}
+#kiem{border-radius:12px;padding:14px 16px;margin-bottom:22px;background:#e6f5ee}#kiem.vang{background:#fff6df}#kiem.do{background:#fdeceb}
+#kiem h2{display:flex;align-items:center;gap:10px;margin:0;color:var(--la)}#kiem.vang h2{color:var(--vang)}#kiem.do h2{color:var(--do)}
+#kiem h2 b{display:grid;place-items:center;min-width:26px;height:26px;padding:0 7px;border-radius:13px;background:currentColor;font-size:14px}#kiem h2 b span{color:#fff}
+#warn{margin:0;padding:0;list-style:none;font-size:14px;line-height:1.45}#warn li{padding:10px 0 0 14px;margin-top:10px;position:relative;overflow-wrap:anywhere}#warn li::before{content:"";position:absolute;left:0;top:12px;bottom:2px;width:4px;border-radius:2px;background:var(--do)}#warn li.xem::before{background:#d99100}
+#warn li b{display:block;font-weight:650}#warn:not(.het) li:nth-child(n+4){display:none}#them{display:block;margin:12px 0 0;padding:0;border:0;background:none;font-family:inherit;font-size:14px;font-weight:600;color:inherit;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+label.f,.f{display:block;margin-bottom:16px;font-weight:600;font-size:14px}.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+input.i,textarea,select{display:block;width:100%;margin-top:5px;padding:10px 12px;border:1px solid #b6c2d6;border-radius:8px;background:#fff;color:inherit;font-family:inherit;font-size:15px;line-height:1.4;font-weight:400}
+input.i:hover,textarea:hover,select:hover{border-color:#7f91b0}textarea{resize:vertical}
+#SOCV.thieu{border:2px solid var(--do);padding:9px 11px;background:#fffafa}
+.gat{display:grid;grid-template-columns:1fr 1fr;margin-top:5px;padding:4px;border-radius:9px;background:var(--ban)}
+.gat button{padding:8px 6px;border:0;border-radius:6px;background:none;color:var(--mo);font-family:inherit;font-size:14px;font-weight:600;cursor:pointer}.gat button[aria-pressed=true]{background:#fff;color:var(--muc);box-shadow:0 1px 3px rgba(22,35,59,.25)}
+#SS{display:none}
+#chon{border:0;margin:0 0 18px;padding:0;min-width:0}#chonT{display:block;width:100%;padding:0;font-weight:600;font-size:14px}#chonT small{display:block;font-weight:400;font-size:13px;color:var(--mo)}
+#chonL{max-height:264px;overflow:auto;margin-top:7px;border:1px solid #b6c2d6;border-radius:10px}
+#chonL label{display:flex;gap:11px;align-items:flex-start;padding:9px 12px;font-size:14px;line-height:1.4;cursor:pointer}#chonL label+label{border-top:1px solid #e6ebf2}#chonL label:hover{background:var(--nen)}#chonL label:has(:checked){background:var(--nhat)}
+#chonL input{width:18px;height:18px;margin:1px 0 0;flex:none;accent-color:var(--xanh)}#chonL span{font-weight:600;overflow-wrap:anywhere;min-width:0}#chonL small{display:block;font-weight:400;font-size:13px;color:var(--mo)}
+#duoi{margin-top:auto;padding:14px 24px 18px;border-top:1px solid var(--ke);background:#fff}
+#dl,#all{display:block;width:100%;padding:13px;border:0;border-radius:10px;background:var(--xanh);color:#fff;font-family:inherit;font-size:16px;font-weight:650;cursor:pointer}#dl:hover{background:var(--xanh2)}
+#all{margin-top:8px;padding:10px;background:var(--nhat);color:var(--xanh2);font-size:15px}#all:hover{background:#d9e4fc}button:disabled{opacity:.45;cursor:not-allowed}
+/* tờ công văn */
+#phai{padding:20px 28px 48px;min-width:0}
+#chu{display:flex;flex-wrap:wrap;gap:4px 20px;align-items:center;max-width:820px;margin:0 auto 14px;font-size:13.5px;color:var(--mo)}#chu h2{margin:0 auto 0 0;color:var(--muc)}#chu i{display:inline-block;width:22px;height:12px;margin-right:7px;border-radius:2px;background:var(--da);vertical-align:-1px}#chu i.ss{background:var(--cam)}
+#pv{max-width:820px;margin:0 auto;padding:60px clamp(24px,8%,76px) 80px;background:#fff;box-shadow:0 1px 2px rgba(22,35,59,.18),0 14px 34px rgba(22,35,59,.13);font:16.5px/1.5 "Times New Roman","Liberation Serif",serif;color:#111;overflow-wrap:anywhere}
+#pv p{margin:0 0 8px}#pv .g{text-align:center;font-weight:700}#pv .p{text-align:right}#pv .d{font-weight:700}#pv .n{font-style:italic}#pv .so{padding-left:30px;position:relative}#pv .so>em{position:absolute;left:0;font-style:normal}
+#pv .bang{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:16px}#pv .bang p{margin-bottom:4px}#pv .tab{display:inline-block;width:2.2em}
+#pv mark{background:var(--da);color:inherit;padding:1px 2px;-webkit-box-decoration-break:clone;box-decoration-break:clone}#pv mark.ss{background:var(--cam);font-weight:700}
+@media(min-width:900px){body.lam{height:100vh}body.lam #cuon,body.lam #phai{overflow:auto;min-height:0}}
+@media(max-width:899px){#ui{grid-template-columns:minmax(0,1fr)}#trai{border:0}#cuon{padding:18px 16px 8px}#duoi{position:sticky;bottom:0;padding:10px 16px}#phai{padding:18px 12px 32px}.tren,#drop.gon{padding-left:16px;padding-right:16px}#pv{padding:28px 18px 40px}}
+@media(prefers-reduced-motion:no-preference){button,.nut,#drop{transition:background-color .15s,border-color .15s}}
+</style></head><body>
+<header class="tren"><h1>Công văn khuyến mại</h1><p id="foot" hidden><span id="cfgInfo"></span><a href="#" id="reset">Đổi file cấu hình</a></p></header>
+<main>
+<section id="setup" hidden><h2>Nạp file cấu hình cho máy này</h2><p>Chọn file <b>cau-hinh-cong-van.json</b> được cấp nội bộ, chưa phải file Excel. Mỗi máy chỉ làm một lần, sau đó sẽ hiện chỗ thả file Excel.</p>
+<input type="file" id="cfg" aria-label="File cấu hình (.json)"><p id="cfgErr" class="e" role="alert" style="margin:14px 0 0"></p><p id="huyP" hidden style="margin:14px 0 0"><a href="#" id="huy">Giữ cấu hình hiện tại</a></p></section>
+<label id="drop"><input type="file" id="file" accept=".xlsx">
+<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M14 6h25l13 13v39H14z" fill="#fff" stroke="#16233b" stroke-width="3" stroke-linejoin="round"/><path d="M39 6v13h13" fill="none" stroke="#16233b" stroke-width="3" stroke-linejoin="round"/><path d="M22 29h22M22 46h13" stroke="#16233b" stroke-width="3" stroke-linecap="round"/><path d="M21 37.500h24" stroke="#ffd84d" stroke-width="7"/></svg>
+<span id="ten"><span id="dropT">Thả file Excel CTKM vào đây</span><span id="he"></span><span id="fn">Tải về công văn Word đã điền sẵn, chờ trình ký</span></span><span class="nut" id="nut">Chọn file Excel</span></label>
 <p id="err" role="alert"></p>
-<div class="grid" id="ui" hidden><div>
-<section><h2>Cần kiểm tra trước khi trình ký</h2><ul id="warn" aria-live="polite"></ul></section>
-<section><h2>Thông tin công văn</h2>
+<div id="ui" hidden><div id="trai"><div id="cuon">
+<section id="kiem" aria-live="polite"><h2 id="kiemT"></h2><ul id="warn"></ul><button type="button" id="them" hidden></button></section>
 <label class="f" id="progL">Chương trình<select id="prog"></select></label>
-<fieldset id="chon" hidden><legend id="chonT"></legend><div id="chonL"></div></fieldset>
-<label class="f">Số công văn<input class="i" id="SOCV"></label>
-<label class="f">Ngày công văn<input class="i" id="NGAY" type="date"></label>
+<fieldset id="chon" hidden><legend id="chonT"></legend><input class="i" id="loc" type="search" placeholder="Tìm mã, sản phẩm hoặc ngày" aria-label="Tìm mã" hidden><div id="chonL"></div></fieldset>
+<div class="two"><label class="f">Số công văn<input class="i" id="SOCV"></label><label class="f">Ngày công văn<input class="i" id="NGAY" type="date"></label></div>
 <div class="two"><label class="f">Từ ngày<input class="i" id="TU"></label><label class="f">Đến ngày<input class="i" id="DEN"></label></div>
-<label class="f">Song song với CTKM khác<select id="SS"><option value="khong">Không được song song</option><option value="co">Được song song</option></select></label>
+<div class="f" role="group" aria-labelledby="ssT"><span id="ssT">Song song với chương trình khác</span><div class="gat" id="gat"><button type="button" data-v="khong">Không được</button><button type="button" data-v="co">Được</button></div><select id="SS" aria-hidden="true"><option value="khong"></option><option value="co"></option></select></div>
 <label class="f">Thuế GTGT (%)<input class="i" id="VAT" type="number" min="0" max="20" step="0.5"></label>
 <label class="f">Khách hàng<input class="i" id="KH"></label>
-<label class="f">Địa bàn<textarea id="DIABAN" rows="4"></textarea></label>
-<button id="dl">Tải công văn Word</button><button id="all" class="phu" hidden></button></section></div>
-<section><h2>Xem trước nội dung</h2><p class="mut">Phần tô màu được lấy từ Excel hoặc từ ô bên trái.</p><div id="pv"></div></section></div>
-<p class="mut" id="foot" hidden><span id="cfgInfo"></span> <a href="#" id="reset">Đổi file cấu hình</a></p></main>
+<label class="f">Địa bàn<textarea id="DIABAN" rows="4"></textarea></label></div>
+<div id="duoi"><button id="dl">Tải công văn Word</button><button id="all" hidden></button></div></div>
+<div id="phai"><div id="chu"><h2>Xem trước</h2><span><i></i>Lấy từ Excel hoặc ô bên trái</span><span><i class="ss"></i>Điều kiện song song</span></div><article id="pv"></article></div></div></main>
+
 <script>/*!
 
 JSZip v3.10.2 - A JavaScript class for generating and reading zip files
@@ -160,7 +198,7 @@ function docSheet({g:k,C,ten:sheet},mg){
     const m=/tháng\s*([\d&,\s-]+)\/\s*(\d{4})/i.exec(p.ctx),d=dval(p.tu),e=dval(p.den);
     if(m&&d&&(+m[2]!=d.getFullYear()||!m[1].match(/\d+/g).map(Number).includes(d.getMonth()+1)))W("Cột “Tình hình chung” còn nội dung cũ",`Đang ghi “tháng ${m[1].trim()}/${m[2]}” trong khi chương trình chạy từ ${p.tu}. Không ảnh hưởng công văn, nhưng nên sửa trong Excel.`,"xem");
     if(p.ngayDao)W("Ngày trong Excel bị đảo ngày và tháng",p.ngayDao+" Hãy kiểm tra lại.");if(!d||!e)W("Ngày chương trình chưa đọc được","Hãy nhập tay theo dạng ngày/tháng/năm.");else if(e<d)W("Ngày kết thúc sớm hơn ngày bắt đầu",p.tu+" đến "+p.den);
-    if(!/^(không|có)/i.test(p.ss))W("Chưa rõ có được song song hay không",(C.ss?`Cột ${C.ss} ${p.ss?"ghi “"+p.ss+"”":"để trống"}`:"Excel không có cột này")+". Đang để là không được song song, hãy chọn lại ở ô bên dưới nếu cần.");
+    if(!/^(không|có)/i.test(p.ss))W("Chưa rõ có được song song hay không",(C.ss?`Cột ${C.ss} ${p.ss?"ghi “"+p.ss+"”":"để trống"}`:"Excel không có cột này")+". Đang để là không được song song, hãy chọn lại ở mục Song song nếu cần.");
     const vung=/^[A-Z]{2}/.exec(p.ma)?.[0];
     if(!(CFG.vung||["CQ"]).includes(vung))p.warn.unshift({c:"loi",t:`Chưa có mẫu công văn riêng cho mã ${vung||p.ma}`,b:"Đang dùng mẫu miền Bắc. Kiểm tra số công văn, nơi ký, người liên hệ và người ký trước khi trình."});
     const codes=Object.keys(all),kh=CFG.khach.find(h=>codes.some(c=>c in h.tinh));p.kh=kh?kh.ten:"";
@@ -246,10 +284,11 @@ async function buildNam(u){
   x.replace(RX,q=>{if(q.includes("{{CT}}"))ct=sach(q);return q});
   x=x.replace(RX,q=>q.includes("{{MA}}")?D.KHOI.map(([m,c])=>sach(q).replace("{{MA}}",()=>esc(m))+c.map(t=>ct.replace("{{CT}}",()=>esc(t))).join("")).join(""):q.includes("{{CT}}")?"":q);
   x=x.replace(/\{\{(\w+)\}\}/g,(_,k)=>esc(D[k]));z.file("word/document.xml",x,{createFolders:false});return {D,x,z}}
+const ghiChon=(u,c)=>$("chonT").innerHTML=`Mã đưa vào công văn<small>Đang chọn ${u.chon.size} trên ${u.ds.length} mã${c?", "+esc(c):""}</small>`;
 function veChon(u){
   $("chon").hidden=!u.nam;if(!u.nam)return;
-  $("chonT").textContent=`Mã đưa vào công văn (đang chọn ${u.chon.size}/${u.ds.length}, ${u.cach})`;
-  $("chonL").innerHTML=u.ds.map((p,i)=>[p,i]).reverse().map(([p,i])=>`<label><input type="checkbox" value="${i}"${u.chon.has(p)?" checked":""}><span>${esc(p.ma)}<small>${esc([...new Set(p.raw.map(x=>CFG.nam.sp[x.ban]?.t||x.ban).filter(Boolean))].slice(0,3).join(", ")+" · "+p.tu+" đến "+p.den)}</small></span></label>`).join("")}
+  ghiChon(u,"tự chọn "+u.cach);$("loc").hidden=u.ds.length<9;$("loc").value="";
+  $("chonL").innerHTML=u.ds.map((p,i)=>[p,i]).reverse().map(([p,i])=>`<label><input type="checkbox" value="${i}"${u.chon.has(p)?" checked":""}><span>${esc(p.ma)}<small>${esc([...new Set(p.raw.map(x=>CFG.nam.sp[x.ban]?.t||x.ban).filter(Boolean))].slice(0,3).join(", "))}<br>${esc(p.tu+" đến "+p.den)}</small></span></label>`).join("")}
 function data(){
   const p=S[+$("prog").value],v=1+(+$("VAT").value||0)/100,I=p.items,u=a=>[...new Set(a)];
   const names=t=>u(I.map(i=>i[t])).join(", "); // luôn ghi đủ tên từng sản phẩm, không gộp dung tích
@@ -282,12 +321,30 @@ async function show(){
   if(/^(không|có)/i.test(p.ss)&&/^có/i.test(p.ss)!=($("SS").value=="co"))w.unshift({c:"loi",t:"Song song: đang chọn khác Excel",b:`Excel ghi “${p.ss}”, công văn đang ghi “${b.D.CUMSS}”.`});
   if(!/\d{6}\/\d+\//.test($("SOCV").value))w.unshift({c:"loi",t:"Chưa có số công văn",b:"Điền số thứ tự vào ô Số công văn."});
   if(!$("KH").value.trim()||!$("DIABAN").value.trim())w.unshift({c:"loi",t:"Thiếu khách hàng hoặc địa bàn",b:"Điền vào ô bên dưới trước khi tải."})}
-  $("warn").innerHTML=w.length?w.map(q=>`<li class="${q.c}"><b>${esc(q.t)}</b>${esc(q.b)}</li>`).join(""):'<li class="ok">Không phát hiện điểm nào cần sửa.</li>';
-  const orig=new DOMParser().parseFromString(b.x,"application/xml"),ps=[...orig.getElementsByTagNameNS("*","p")].map(q=>[...q.getElementsByTagNameNS("*","t")].map(t=>t.textContent).join("").trim()).filter(Boolean);
+  const nd=w.filter(q=>q.c=="loi").length,k=nd||w.length;$("kiem").className=nd?"do":w.length?"vang":"";
+  $("kiemT").innerHTML=nd?`<b><span>${nd}</span></b>điểm cần xử lý trước khi trình ký`:k?`<b><span>${k}</span></b>điểm nên xem lại`:"Sẵn sàng trình ký";
+  $("SOCV").classList.toggle("thieu",w.some(q=>q.t=="Chưa có số công văn"));[...$("gat").children].forEach(q=>q.setAttribute("aria-pressed",q.dataset.v==$("SS").value));
+  $("warn").innerHTML=[...w].sort((a,b)=>(a.c=="xem")-(b.c=="xem")).map(q=>`<li class="${q.c}"><b>${esc(q.t)}</b>${esc(q.b)}</li>`).join("");$("them").hidden=w.length<4;$("them").dataset.n=w.length-3;ghiThem();
   const vals=[b.D.SOCV,b.D.NGAYCV,b.D.MA,b.D.DIABAN,b.D.TU,b.D.DEN,b.D.SPBAN,b.D.SPKM,b.D.KH,b.D.TONG,b.D.PHANBO,b.D.GIABAN,b.D.GIAKM,b.D.SONGSONG,b.D.CUMSS,...b.D.COCAU].filter(Boolean).map(esc).sort((a,b)=>b.length-a.length);
   const re=new RegExp([...new Set(vals)].map(s=>s.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")).join("|"),"g");
-  if(p.nam&&!p.ht){$("pv").innerHTML="<p>Chưa có mẫu cho hệ thống này.</p>";return}
-  $("pv").innerHTML=ps.map(t=>"<p>"+esc(t).replace(re,m=>(m==b.D.CUMSS?'<mark class="ss">':"<mark>")+m+"</mark>")+"</p>").join("")}
+  if(p.nam&&!p.ht){$("pv").innerHTML="<p>Chưa có mẫu công văn cho hệ thống này.</p>";return}
+  const to=await vePv(b,t=>esc(t).replace(re,m=>(m==b.D.CUMSS?'<mark class="ss">':"<mark>")+m+"</mark>"));if(me==seq)$("pv").innerHTML=to}
+/* Vẽ lại bố cục Word: bảng tiêu đề, căn lề, đậm nghiêng, số thứ tự */
+async function vePv({x,z},to){
+  const doc=s=>new DOMParser().parseFromString(s,"application/xml"),con=(e,...t)=>{for(const n of t){e=e&&[...e.children].find(c=>c.localName==n)}return e},gt=e=>e&&[...e.attributes].find(a=>a.localName=="val")?.value;
+  const nf=z.file("word/numbering.xml"),N={},A={},dem={};
+  if(nf){const d=doc(await nf.async("string"));for(const e of d.documentElement.children){const id=n=>[...e.attributes].find(a=>a.localName==n)?.value;
+    if(e.localName=="abstractNum"){const l=con(e,"lvl");A[id("abstractNumId")]=[gt(con(l,"numFmt")),+gt(con(l,"start"))||1]}else if(e.localName=="num")N[id("numId")]=A[gt(con(e,"abstractNumId"))]}}
+  const bat=e=>e&&!/^(0|false|none)$/.test(gt(e)||"");
+  const doan=p=>{let t="",dam=0,ng=0,tong=0;const ho=[];
+    (function di(e){for(const c of e.children){const n=c.localName;if(n=="Fallback"||n=="pPr"||n=="rPr")continue;if(n=="txbxContent"){ho.push(c);continue}
+      if(n=="t"){const r=c.parentNode,q=con(r,"rPr"),l=c.textContent.trim().length;tong+=l;if(bat(con(q,"b")))dam+=l;if(bat(con(q,"i")))ng+=l;t+=c.textContent}else if(n=="tab")t+="\t";else if(n=="br")t+=" ";else di(c)}})(p);
+    const P=con(p,"pPr"),jc=gt(con(P,"jc")),so=con(P,"numPr"),id=gt(con(so,"numId")),f=N[id],cl=[];let dau="";
+    if(t.trim()){if(jc=="center")cl.push("g");if(jc=="right"||jc=="end")cl.push("p");if(dam>tong*.6)cl.push("d");if(ng>tong*.6)cl.push("n");
+      if(f&&f[0]=="decimal"){dem[id]=(dem[id]??f[1]-1)+1;dau=dem[id]+"."}else if(f&&f[0]=="bullet")dau="-";if(dau)cl.push("so")}
+    return ho.map(khoi).join("")+(t.trim()?`<p class="${cl.join(" ")}">${dau?"<em>"+dau+"</em>":""}${to(t.trim()).replace(/ *\t+ */g,'<span class="tab"></span>')}</p>`:"")};
+  const khoi=e=>[...e.children].map(c=>c.localName=="p"?doan(c):c.localName=="tbl"?[...c.children].filter(r=>r.localName=="tr").map(r=>'<div class="bang">'+[...r.children].filter(o=>o.localName=="tc").map(o=>"<div>"+khoi(o)+"</div>").join("")+"</div>").join(""):c.localName=="sdt"?khoi(con(c,"sdtContent")):"").join("");
+  return khoi(con(doc(x).documentElement,"body"))}
 const O=["SS","SOCV","NGAY","TU","DEN","VAT","KH","DIABAN"];let nho={};
 function pick(){const p=S[+$("prog").value],n=new Date();["KH","VAT"].forEach(i=>$(i).closest("label").hidden=!!p.nam);
   if(p.nam){chonNam(p);veChon(p);if(!p.form){$("TU").value=p.tu;$("DEN").value=p.den;$("SS").value=p.ss;$("KH").value="";$("DIABAN").value=p.ht?p.ht.diaBan:"";
@@ -296,23 +353,30 @@ function pick(){const p=S[+$("prog").value],n=new Date();["KH","VAT"].forEach(i=
   if(p.form){O.forEach(i=>$(i).value=p.form[i]);if(!p.nam)["KH","DIABAN"].forEach(i=>{if(!$(i).value)$(i).value=nho[i]||""});return show()}$("TU").value=p.tu;$("DEN").value=p.den;$("SS").value=/^có/i.test(p.ss)?"co":"khong";$("KH").value=p.kh||nho.KH||"";$("DIABAN").value=p.tinh.join(", ")||nho.DIABAN||"";
   $("NGAY").value=`${n.getFullYear()}-${pad(n.getMonth()+1)}-${pad(n.getDate())}`;$("SOCV").value=`${String(n.getFullYear()).slice(2)}${pad(n.getMonth()+1)}${pad(n.getDate())}/____/${CFG.kyHieu}`;
   const d=dval(p.den)||dval(p.tu);$("VAT").value=d&&d.getFullYear()>=2027?10:8;return show()}
-async function load(f){$("err").textContent="";$("ui").hidden=true;$("fn").textContent=f.name;
-  try{S=parse(await readXlsx(await f.arrayBuffer()),f.name);nho={};$("prog").innerHTML=S.map((p,i)=>`<option value="${i}">${esc(p.nam?`Miền Nam: ${p.ten} (${p.ds.length} mã, gộp một công văn)`:p.ma+" - "+(p.items.length>1?p.items.length+" sản phẩm":p.items[0]?.tb||"chưa đọc được"))}</option>`).join("");$("all").hidden=S.length<2||S.length>20||S.some(p=>p.nam);$("all").textContent=`Tải tất cả ${S.length} công văn (zip)`;$("progL").hidden=S.length<2;await pick();$("ui").hidden=false}
+function moDau(){$("drop").classList.remove("gon");document.body.classList.remove("lam");$("nut").textContent="Chọn file Excel";$("ui").hidden=true;$("fn").textContent="Tải về công văn Word đã điền sẵn, chờ trình ký"}
+async function load(f){moDau();$("err").textContent="";$("fn").textContent=f.name;
+  try{S=parse(await readXlsx(await f.arrayBuffer()),f.name);nho={};$("prog").innerHTML=S.map((p,i)=>`<option value="${i}">${esc(p.nam?`Miền Nam: ${p.ten} (${p.ds.length} mã, gộp một công văn)`:p.ma+" - "+(p.items.length>1?p.items.length+" sản phẩm":p.items[0]?.tb||"chưa đọc được"))}</option>`).join("");$("all").hidden=S.length<2||S.length>20||S.some(p=>p.nam);$("all").textContent=`Tải tất cả ${S.length} công văn (zip)`;$("progL").hidden=S.length<2;await pick();const p=S[0];$("he").textContent=p.nam?p.ten+", miền Nam":"Miền Bắc, "+S.length+" chương trình";$("nut").textContent="Chọn file khác";$("drop").classList.add("gon");document.body.classList.add("lam");$("warn").classList.remove("het");$("ui").hidden=false;$("cuon").scrollTop=$("phai").scrollTop=0}
   catch(e){$("err").textContent=/zip|central/i.test(e.message)?"Không mở được file. Hãy lưu lại dưới dạng .xlsx (không đặt mật khẩu) rồi thử lại.":e.message}}
 $("file").onchange=e=>{if(e.target.files[0])load(e.target.files[0]);e.target.value=""};
-const dz=$("drop");["dragover","dragenter"].forEach(n=>dz.addEventListener(n,e=>{e.preventDefault();dz.classList.add("on")}));dz.addEventListener("dragleave",()=>dz.classList.remove("on"));
-dz.addEventListener("drop",e=>{e.preventDefault();dz.classList.remove("on");if(e.dataTransfer.files[0])load(e.dataTransfer.files[0])});
+const dz=document;["dragover","dragenter"].forEach(n=>dz.addEventListener(n,e=>{e.preventDefault();$("drop").classList.add("on")}));dz.addEventListener("dragleave",e=>{if(!e.relatedTarget)$("drop").classList.remove("on")});
+dz.addEventListener("drop",e=>{e.preventDefault();$("drop").classList.remove("on");const f=e.dataTransfer.files[0];if(f)$("drop").hidden?nap(f):load(f)});
 const KEY="cong-van-km";
-function ready(){const ok=!!CFG;$("setup").hidden=ok;$("drop").hidden=!ok;$("foot").hidden=!ok;if(ok)$("cfgInfo").textContent="Cấu hình ngày "+CFG.ngay+", "+(CFG.nam?"miền Bắc và "+CFG.nam.heThong.length+" hệ thống miền Nam.":"chỉ có miền Bắc.")}
+function ready(){const ok=!!CFG;$("setup").hidden=ok;$("drop").hidden=!ok;$("foot").hidden=!ok;if(ok)$("cfgInfo").textContent="Cấu hình "+CFG.ngay+": "+(CFG.nam?"miền Bắc và "+CFG.nam.heThong.length+" hệ thống miền Nam.":"chỉ có miền Bắc.")}
 async function check(c){if(!c||!c.mauWord||!Array.isArray(c.khach)||!c.kyHieu)throw 0;const z=await JSZip.loadAsync(c.mauWord,{base64:true});if(!(await z.file("word/document.xml").async("string")).includes("{{COCAU}}"))throw 0;return c}
-$("cfg").onchange=async e=>{const f=e.target.files[0];e.target.value="";if(!f)return;$("cfgErr").textContent="";if(/\.xls[xm]?$/i.test(f.name)){$("cfgErr").textContent="Đây là file Excel. Ở bước này hãy chọn file cau-hinh-cong-van.json trước, rồi mới kéo file Excel vào.";return}
+$("cfg").onchange=e=>{const f=e.target.files[0];e.target.value="";if(f)nap(f)};
+async function nap(f){$("cfgErr").textContent="";if(/\.xls[xm]?$/i.test(f.name)){$("cfgErr").textContent="Đây là file Excel. Ở bước này hãy chọn file cau-hinh-cong-van.json trước, rồi mới kéo file Excel vào.";return}
   try{CFG=await check(JSON.parse(await f.text()));try{localStorage.setItem(KEY,JSON.stringify(CFG))}catch(_){}ready()}catch(_){$("cfgErr").textContent="File cấu hình không đúng. Hãy chọn file cau-hinh-cong-van.json mới nhất."}};
-$("reset").onclick=e=>{e.preventDefault();$("ui").hidden=true;$("err").textContent="";$("cfgErr").textContent="";$("fn").textContent="File .xlsx theo mẫu CTKM gửi IT";$("setup").hidden=false;$("huyP").hidden=false;$("drop").hidden=true;$("foot").hidden=true};
+$("reset").onclick=e=>{e.preventDefault();moDau();$("err").textContent="";$("cfgErr").textContent="";$("setup").hidden=false;$("huyP").hidden=false;$("drop").hidden=true;$("foot").hidden=true};
 $("huy").onclick=e=>{e.preventDefault();ready()};
 (async()=>{try{CFG=await check(JSON.parse(localStorage.getItem(KEY)))}catch(_){CFG=null}ready()})();
 $("prog").onchange=pick;O.forEach(i=>$(i).addEventListener("input",()=>{const p=S[+$("prog").value];p.form=Object.fromEntries(O.map(k=>[k,$(k).value]));if(!p.nam&&(i=="KH"||i=="DIABAN"))nho[i]=$(i).value;show()}));
+const ghiThem=()=>$("them").textContent=$("warn").classList.contains("het")?"Thu gọn":`Xem thêm ${$("them").dataset.n} điểm`;
+$("them").onclick=()=>{$("warn").classList.toggle("het");ghiThem()};
+$("loc").oninput=()=>{const q=chuan($("loc").value);[...$("chonL").children].forEach(l=>l.hidden=!chuan(l.textContent).includes(q))};
+$("gat").onclick=e=>{const v=e.target.dataset.v;if(v){$("SS").value=v;$("SS").dispatchEvent(new Event("input"))}};
+$("SOCV").addEventListener("focus",e=>{const i=e.target.value.indexOf("____");if(i>=0)setTimeout(()=>e.target.setSelectionRange(i,i+4))});
 $("chonL").addEventListener("change",e=>{const u=S[+$("prog").value],p=u.ds[+e.target.value];e.target.checked?u.chon.add(p):u.chon.delete(p);chonNam(u);
-  $("TU").value=u.tu;$("DEN").value=u.den;$("SS").value=u.ss;u.form=Object.fromEntries(O.map(k=>[k,$(k).value]));$("chonT").textContent=`Mã đưa vào công văn (đang chọn ${u.chon.size}/${u.ds.length})`;show()});
+  $("TU").value=u.tu;$("DEN").value=u.den;$("SS").value=u.ss;u.form=Object.fromEntries(O.map(k=>[k,$(k).value]));ghiChon(u,"");show()});
 const tai=(b,n)=>{const a=document.createElement("a");a.href=URL.createObjectURL(b);a.download=n;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5e3)},ten=D=>D.TEN||D.MA.replace(/[^\w]+/g,"_")+".docx",
  word=z=>z.generateAsync({type:"blob",compression:"DEFLATE",mimeType:"application/vnd.openxmlformats-officedocument.wordprocessingml.document"});
 $("dl").onclick=async()=>{const {D,z}=await build();tai(await word(z),ten(D))};
